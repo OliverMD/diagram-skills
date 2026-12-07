@@ -1,0 +1,13 @@
+{
+  "entities": [
+    { "name": "Member", "fields": [{ "name": "id", "type": "bigint", "pk": true }, { "name": "email", "type": "citext" }] },
+    { "name": "Book", "fields": [{ "name": "isbn", "type": "char(13)", "pk": true }, { "name": "title", "type": "text" }] },
+    { "name": "Loan", "fields": [{ "name": "id", "type": "bigint", "pk": true }, { "name": "member_id", "type": "bigint" }, { "name": "book_isbn", "type": "char(13)" }, { "name": "due_on", "type": "date" }] }
+  ],
+  "relationships": [
+    { "from": "Loan", "to": "Member", "fromCard": "many", "toCard": "one", "via": "member_id" },
+    { "from": "Loan", "to": "Book", "fromCard": "many", "toCard": "one", "via": "book_isbn" },
+    { "from": "Member", "to": "Book", "fromCard": "many", "toCard": "many", "label": "reserves" },
+    { "from": "Loan", "to": "Fine", "fromCard": "one", "toCard": "many" }
+  ]
+}
