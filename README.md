@@ -13,7 +13,8 @@ Draws a codebase's or schema's domain model as an entity relationship or DDD dia
 Amp:
 
 ```bash
-amp skill add OliverMD/diagram-skills/drawing-domain-models
+amp skill add OliverMD/diagram-skills/drawing-domain-models            # this project
+amp skill add OliverMD/diagram-skills/drawing-domain-models --global   # every project on this machine
 ```
 
 Claude Code: copy the `drawing-domain-models` folder into `~/.claude/skills/`, or into `.claude/skills/` in a project.
@@ -33,6 +34,8 @@ node drawing-domain-models/scripts/draw.mjs model.md --html model.html  # one pa
 node drawing-domain-models/scripts/draw.mjs model.md --serve 4173       # the page, redrawn whenever the file changes
 node drawing-domain-models/scripts/draw.mjs model.md --check            # exit 1 when a line was not read, for CI
 ```
+
+The SVG is for browsers and for anything that embeds one, such as a README. To make a PNG, open the SVG in a browser and take a screenshot: ImageMagick's own SVG reader leaves out the relationship lines.
 
 ### The notes
 

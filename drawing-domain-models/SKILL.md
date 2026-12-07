@@ -16,7 +16,7 @@ Every table, field and edge the reader sees is a claim about the code, so each o
 3. Run `node <this skill's directory>/scripts/draw.mjs docs/domain-model.md`. It needs Node 18 or later and nothing else. It prints the drawing in words, then under `Not drawn` each line it did not read and why, then under `Drawn as plain fields` each field that reads like a reference but names no table.
 4. Rewrite the notes until `Not drawn` is gone, and add `-> Table` to each plain field the ledger has as a reference. Then check the words against the ledger: every table and field present and named as written, every edge one the ledger justifies, no edge missing, every table in its group, every context link with its direction and roles.
 5. Run it again with the outputs the person needs. The flags combine in one run, and paths are relative to where you run it.
-   - `--svg docs/domain-model.svg`: a picture to embed in a README or document. The fonts are inside it (about 250 kB); add `--plain-fonts` for a 15 kB file that uses the reader's own fonts.
+   - `--svg docs/domain-model.svg`: a picture to embed in a README or document. The fonts are inside it (about 250 kB); add `--plain-fonts` for a 15 kB file that uses the reader's own fonts. To look at it or make a PNG of it, open it in a browser: ImageMagick's own SVG reader leaves out the relationship lines.
    - `--html docs/domain-model.html`: one page that opens from disk, with the notes beside the diagram. The person can pan, zoom, and point at a table to trace its relationships. It is about 2 MB, so ask before committing it to a repository.
    - `--serve 4173`: the same page at `http://localhost:4173`, redrawn whenever the file changes. Use it while you and the person work on the model together. It runs until stopped, so start it in the background.
 6. In your answer, give the files you wrote, the counts the script printed (tables, relationships, groups, context links), the code behind each context link, the types you left out and why, and which links are judgement calls.
@@ -29,7 +29,7 @@ When a program produces the model, such as a script that reads a database schema
 
 Before you write notes, make a ledger in your scratch notes with one line per element and the code that justifies it:
 
-- A table is a type the code defines and keeps, with its file, such as `Order` in `src/orders/order.ts`.
+- A table is a type the code defines and keeps, with its file, such as `Order` in `src/orders/order.ts`. Kept means stored, or held in state between calls.
 - A field is a property of that type.
 - A relationship is a field or parameter in the code that holds or names the other element, such as `Order.customerId` or `Order.lines`. Write a field that names the other element as that field: `Order: id, customer_id`. Write a collection whose items hold no reference back, such as `Order.lines: OrderLine[]`, as a stated relationship, `Order 1 -- * OrderLine : lines`, and add no key to `OrderLine`.
 - A group (domain, bounded context, aggregate) is a boundary you can point at: an aggregate is a type that enforces rules over the types inside it and is saved as one unit; a bounded context owns its own vocabulary and model.
@@ -50,11 +50,12 @@ Mistakes this rule comes from: a `room_id` added to a `Diagram` table so it was 
 
 ## Model the domain, not the module list
 
-When asked for a domain model or for DDD, the code's types grouped by folder are not one. Leave out or name as such:
+When asked for a domain model or for DDD, the code's types grouped by folder are not one. Leave these out of the notes:
 
 - Adapters to outside systems (an SDK client, a queue, storage), which are not bounded contexts.
 - Presentation state (view models, layout, UI sessions).
 - Pipeline scratch data with no lifecycle of its own.
+- Messages, commands, the results a function returns, and interfaces that only have methods: nothing keeps them.
 - Value objects: immutable values identified by their content. Draw them as tables only when the reader needs their fields, and put them inside the aggregate that holds them.
 
 Say in your answer which types you left out and why, and which links are judgement calls.
@@ -86,14 +87,14 @@ Catalog [U,OHS,PL] -> [D,ACL] Ordering
 ```
 
 - A table is `Name: field, field` on one line, or `Name:` followed by one `- field` bullet per field. A blank line ends a bulleted table.
-- A field is its name, then its type as the code writes it (optional), then its marks in this order: `pk`, `unique`, `-> Table`. Field names have no spaces. Types may: `Selection | null`, `numeric(10,2)`.
+- A field is its name, then its type as the code writes it (optional), then its marks in this order: `pk`, `unique`, `-> Table`. Field names have no spaces. Types may have spaces, and commas inside brackets: `Selection | null`, `numeric(10,2)`, `Map<string, Order>`.
 - Names are drawn exactly as written, so write them as the code does.
 - A field named `id`, or `<table>_id` in its own table, is the primary key without `pk`.
 - A field is a foreign key when it says `-> Table`, or when it is named `<table>_id` or `<table>Id` after another declared table. No other name links: write `author_id -> User`, `parent_id -> Category`, `reading -> Reading`.
-- A foreign key is many-to-one. Marked `unique`, or when it is also the primary key, it is one-to-one. `unique` changes nothing on a field that is not a foreign key.
-- A relationship no field implements is `A 1 -- * B : verb`, with `1`, `*` or nothing at each end and the verb optional. When one foreign key already joins the two tables and the line's `1` and `*` agree with it, the line only gives that key its verb; when they disagree, it is drawn as a second relationship.
+- A foreign key is many-to-one. Marked `unique`, or when it is also the primary key, it is one-to-one. `unique` changes nothing on a field that is not a foreign key. A field that holds the other object itself, not its key, is written the same way: `shipping Address unique -> Address` when each order has its own address, without `unique` when orders share one.
+- A relationship no field implements is `A 1 -- * B : verb`, with `1`, `*` or nothing at each end and the verb optional. A many-to-many the code keeps with no table of its own is `Author * -- * Book : books`; add no join table for it. When one foreign key already joins the two tables and the line's `1` and `*` agree with it, the line only gives that key its verb; when they disagree, it is drawn as a second relationship.
 - A table with exactly two foreign keys and nothing else but `id` or timestamps is a join table: it is drawn as a many-to-many line labelled with its name. Give it a field of its own to see it as a box.
-- A heading that ends in `domain`, `context` or `aggregate` opens a group. The kind word decides the nesting, not the number of `#`. Tables after a heading belong to it until the next heading of the same or an outer kind, so write a context's own tables before its aggregates. A context needs no domain around it.
+- A heading that ends in `domain`, `context` or `aggregate` opens a group. The kind word decides the nesting, not the number of `#`. Tables after a heading belong to it until the next heading of the same or an outer kind, so write a context's own tables before its aggregates. A context needs no domain around it, and one with no tables can still be named in the context map.
 - An aggregate's root is the table named like the aggregate, else its first table, so write the root first.
 - Context links go under a `## Context map` heading, one per pair of contexts, in ContextMapper syntax. Name each context exactly as its heading does. A link naming a domain, an aggregate or a misspelled context is not read.
   - Upstream/downstream: `Catalog [U,OHS,PL] -> [D,ACL] Ordering`, or `Catalog [U] -> [D] Ordering` without roles. OHS and PL go only in the upstream brackets, ACL and CF only in the downstream ones.
