@@ -23,13 +23,14 @@ The script needs Node 18 or later and nothing else.
 
 ### Use
 
-Ask your agent, for example: "Draw this repo's domain model as a DDD diagram."
+Ask your agent, for example: "Draw this repo's domain model as a DDD diagram." or "Draw this app's data model as an ER diagram."
 
 You can also run the script yourself:
 
 ```bash
 node drawing-domain-models/scripts/draw.mjs model.md                    # the drawing in words, and each line it could not read
 node drawing-domain-models/scripts/draw.mjs model.md --svg model.svg    # a still picture
+node drawing-domain-models/scripts/draw.mjs model.md --only Billing --svg billing.svg  # one group or table and its neighbours
 node drawing-domain-models/scripts/draw.mjs model.md --html model.html  # one page that opens from disk: pan, zoom, trace
 node drawing-domain-models/scripts/draw.mjs model.md --serve 4173       # the page, redrawn whenever the file changes
 node drawing-domain-models/scripts/draw.mjs model.md --check            # exit 1 when a line was not read, for CI
@@ -71,7 +72,7 @@ Catalog [U,OHS,PL] -> [D,ACL] Ordering
 - `SKILL.md`: the instructions the agent follows.
 - `scripts/draw.mjs`: the script, one file.
 - `assets/viewer.html`: the page that `--html` and `--serve` fill in.
-- `examples/`: a notes file and a JSON model to draw.
+- `examples/`: a DDD notes file, an ER notes file and a JSON model to draw.
 
 The files here are built from the Notes → Diagram source, so change them there, not here.
 
