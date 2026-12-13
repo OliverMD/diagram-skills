@@ -5,16 +5,16 @@ description: "Draws software diagrams from code, schemas or a design as local st
 
 # Drawing software diagrams offline
 
-Write strict Markdown and run `scripts/draw.mjs` in this skill's directory. It draws the same views as Notes → Diagram, with Node 18 or later and no dependencies, server or Jev. Use the script for every view instead of writing SVG, HTML or Mermaid yourself.
+Write strict v2 Markdown (first line `<!-- strict v2 -->`) and run `scripts/draw.mjs` in this skill's directory. It draws the same views as Notes → Diagram, with Node 18 or later and no dependencies, server or Jev. Use the script for every view instead of writing SVG, HTML or Mermaid yourself.
 
-For software diagrams, default to `docs/architecture.md`. See `examples/review.md` for all ten view kinds. For an architecture review, start with an overview and follow one concrete path through the system. For a single data model, default to `docs/domain-model.md` and see `examples/shop.md` (DDD) or `examples/er.md` (ER). Keep an existing strict file's declaration and any unrelated views.
+For software diagrams, default to `docs/architecture.md`. See `examples/review.md` for all ten view kinds. For an architecture review, start with an overview and follow one concrete path through the system. For a single data model, default to `docs/domain-model.md` and see `examples/shop.md` (DDD) or `examples/er.md` (ER). Keep an existing file's declaration and any unrelated views. A file in the older `<!-- strict notes -->` or `<!-- strict architecture -->` grammar still draws; keep its grammar unless the person asks you to rewrite it as v2.
 
 ## Steps
 
 1. Ground the elements as described below. For data models, mark each field you will draw differently or leave out in the ledger. Step 7 reports every mark.
 2. Write the requested file using the forms under "Write strict notes". Run the bundled script, which is minified, rather than searching it for rules.
-3. Run `node <this skill's directory>/scripts/draw.mjs <notes file> --check`. Read the whole output without a pipe: the script prints the drawing in words, then any `Not drawn` errors and `Drawn as plain fields` hints. A pipe can hide the failure status.
-4. Fix unread lines and check again. Compare each view with the evidence: names, links, direction, branch labels, message order, group membership and context roles. Add `-> Table` only to fields the ledger confirms are references.
+3. Run `node <this skill's directory>/scripts/draw.mjs <notes file> --check`. Read the whole output without a pipe: the script prints the drawing in words, then any `Not drawn` errors and `Warnings, still drawn`. A pipe can hide the failure status.
+4. Fix every error and resolve or explain each warning, then check again. Compare each view with the evidence: names, links, direction, branch labels, message order, group membership and context roles. Add `-> Table` only to fields the ledger confirms are references.
 5. **Create an interactive preview in this turn.** Check which preview tools the environment provides. Use an available tool to open the diagram for the person, even if they also asked for an SVG, unless they explicitly ask to skip the preview.
    - If the preview tool can expose a server, run `scripts/draw.mjs` on the notes with `--serve <port>` under that tool so the diagram redraws when the file changes. In an Amp orb, use `amp orb service start <name> --command 'node <draw.mjs path> <notes path> --serve "$PORT"' --portal`. Open the returned portal URL and check that it draws the diagram. Leave the service running and give the person that URL, never the orb's localhost address.
    - For offline use or when there is no server preview, generate `--html <file>` and give the person the file to open in a browser. It embeds all views. They can edit the copy, save Markdown, present and export PNG, SVG, PowerPoint or PDF. The live preview follows edits on disk instead. Keep generated HTML out of the repository unless requested.
@@ -28,7 +28,7 @@ For software diagrams, default to `docs/architecture.md`. See `examples/review.m
 
    A category such as "infrastructure left out" does not count as a judgement call, and neither does a reason written only in the ledger or in a comment in the notes: the person reads your answer, not those.
 
-`--er` hides groups in single-model files only. `--tables` draws every join table as a box. `--only` applies to a data view. `--check` exits 1 when a line was not read, for CI.
+`--er` hides groups in single-model files only. `--tables` draws every join table as a box. `--only` applies to a data view. `--check` exits 1 when a line was not drawn, for CI; warnings do not fail it.
 
 When a program produces the model, such as a script that reads a database schema, have it write `model.json` instead and draw that the same way: `{"entities": [{"name": "Order", "fields": [{"name": "id", "type": "uuid", "pk": true}]}], "relationships": [{"from": "Order", "to": "Customer", "fromCard": "many", "toCard": "one", "via": "customer_id"}], "groups": [{"kind": "context", "name": "Ordering", "members": ["Order"], "groups": []}], "contextLinks": []}`.
 
@@ -51,7 +51,7 @@ For a data or domain model, make a ledger in your scratch notes with one line pe
   - Shared kernel: types both contexts import from one shared module.
   - Partnership and separate ways are decisions about teams, not code. Draw them only when the person or the repository's docs state them.
 
-Choose the kind of diagram from the request. When the person asks for an ER diagram, a data model, a schema or the tables, draw tables and relationships only: no `domain`, `context` or `aggregate` headings and no context map, even when the code is split into apps or modules. Put where a table lives in a comment line, `<!-- accounts app -->`. Draw groups and context links only when the person asks for a domain model, DDD, bounded contexts or aggregates.
+Choose the kind of diagram from the request. When the person asks for an ER diagram, a data model, a schema or the tables, draw tables and relationships only: no `domain`, `context` or `aggregate` headings and no context map, even when the code is split into apps or modules. Put where a table lives in a comment line, `<!-- accounts app -->`, and use `@er` rather than `@ddd`. Draw groups and context links only when the person asks for a domain model, DDD, bounded contexts or aggregates.
 
 Draw only what the ledger justifies. When a type is linked to nothing in the code, leave its table unconnected. Never add an id or foreign key to connect a table, to keep a chain intact after removing tables from it, or to make the picture read better. A DDD rule such as "reference other aggregates by id" says how to draw a reference the code has, not that one should exist.
 
@@ -73,93 +73,116 @@ In your answer, list every judgement call: the types you left out and why, the l
 
 ## Write strict notes
 
-Code reads strict notes without Jev. Keep the first line, including when editing a file generated from prose. Choose one of the following forms.
+Code reads strict notes without Jev. Write new notes in the unified v2 grammar: the first line is `<!-- strict v2 -->`, and each `@` heading starts a view in presentation order. Give each view a title and optionally one takeaway on a line starting with `>`. Use just the views the person needs; a single diagram is a one-view document.
 
-### A software view or review
+Older notes that start with `<!-- strict architecture -->` or `<!-- strict notes -->` still draw. Keep their declaration and grammar when you edit them. The person can rewrite them as v2 with **Upgrade to v2**, which keeps comment lines.
 
-Start with `<!-- strict architecture -->`. Each `@` heading starts a view in presentation order. Give it a title and optionally one takeaway starting with `>`. Use just the views the person needs.
+Comments are whole lines that start with `//` or `<!--`, in every view. A `//` inside a line is text, so `PUT //bucket/key` is a label. `#` is never a comment or heading. Put a name in backticks when it holds an arrow, `:`, `[`, `{` or a backtick: `` `A -> B` `` or ` ``Tick`s`` `.
+
+### Software views
 
 ```text
-<!-- strict architecture -->
+<!-- strict v2 -->
 @system Checkout
 > The API saves each order before it sends a receipt.
 app Web [React]
+external Payments
 boundary Shop {
   api Checkout [Go]
   database Orders [PostgreSQL]
 }
 Web -> Checkout: HTTPS
+Checkout -> Payments: Authorise card
 Checkout -> Orders: SQL
+
+@containers After payment
+boundary Shop {
+  Checkout
+  queue Dispatch [SQS]
+}
+Checkout ~> Dispatch: Order paid
 
 @sequence Place an order
 Web -> Checkout: Submit
 Checkout -> Orders: Insert
 Orders --> Checkout: Saved
 Checkout --> Web: Receipt
+
+@state Order lifecycle
+start Pending
+end Shipped
+end Cancelled
+Pending -> Shipped: Dispatch
+Pending -> Cancelled: Decline
 ```
 
-- Choose `@context` for people and systems, `@system` for dependencies, `@containers` for applications and stores, `@components` for internals or `@deployment` for infrastructure. Group elements with `boundary`, `region`, `zone` or `cluster` as above. Use `direction down` for a vertical map.
-- Write `kind Name [technology]: detail`. Technology and detail are optional. Kinds: `person`, `system`, `external`, `app`, `service`, `api`, `component`, `worker`, `function`, `gateway`, `server`, `database`, `cache`, `storage`, `queue`.
-- An arrow creates both endpoints: `->` call, `~>` event, `-->` reply, `<->` two-way. Check spelling: a typo creates an extra element. Maps and sequences reuse matching declarations across views. Boundaries and arrows belong to one view.
-- In `@sequence`, write one message per line in time order, without boundaries. First mention sets column order. Use `participant Name` before the messages to set it explicitly.
-- Use `@flow` for steps and decisions, `@state` for a lifecycle. Declare `start`, `step`, `decision`, `state` or `end` followed by the name. Label each branch or transition, e.g. `Approved? -> Ship: Yes`.
-- In `@er` and `@ddd` write the table forms below without another declaration. Use `@ddd` to draw groups and context links.
+- Choose `@context` for people and systems, `@system` for dependencies, `@containers` for applications and stores, `@components` for internals or `@deployment` for infrastructure. These map views group elements with `boundary`, `region`, `zone` or `cluster` `Name {`, closed by `}` on its own line, at most six levels deep. Use `direction down` for a vertical map.
+- In a map view, declare every element before an arrow names it: `kind Name [technology]: detail`, with technology and detail optional. Kinds: `person`, `system`, `external`, `app`, `service`, `api`, `component`, `worker`, `function`, `gateway`, `server`, `database`, `cache`, `storage`, `queue`. An arrow to an undeclared name is an error, so a typo is reported rather than drawn. Give a name one kind in every view; its technology and detail carry over wherever its declarations agree.
+- Inside a boundary, a bare name on its own line places an element declared in another map view, as `Checkout` above.
+- Arrows: `->` call, `~>` event, `-->` reply, `<->` two-way, always written left to right. `A -> B -> C` is two connections and takes no label; write a labelled hop on its own line.
+- In `@sequence`, write one message per line in time order, without boundaries or `direction`. Names need no declaration and reuse the maps' declarations; a name no map declares is a warning when the document has maps. First mention sets column order; `participant Name` lines before the messages set it explicitly.
+- In `@flow`, declare `start`, `decision` and `end` steps; other names in arrows are ordinary steps. Label each branch of a decision, e.g. `Approved? -> Ship: Yes`. In `@state`, declare one `start` and any `end` states, and label each transition with its trigger. Both use `->` only, and nothing leaves an `end`. A state with no way out, such as a misspelt target, is a warning.
 
-### A single data or domain model
+### Data and domain views
 
-Start with `<!-- strict notes -->` for tables alone or a grouped model:
+`@er` draws tables and relationships; `@ddd` also draws domains, bounded contexts, aggregates and context links.
 
+```text
+<!-- strict v2 -->
+@ddd Sales
+domain Sales {
+  context Ordering {
+    Customer: id uuid pk, email text unique, name text
+    aggregate Order {
+      Order: id uuid pk, customer_id uuid -> Customer, placed_at timestamp, status text
+      OrderLine:
+      - id pk
+      - order_id -> Order : lines
+      - product_id -> Catalog.Product
+      - quantity int
+    }
+  }
+  context Catalog {
+    Product: id uuid pk, sku text unique, price numeric(10,2)
+    Category:
+    - id uuid pk
+    - name text
+    - parent_id uuid -> Category : parent
+    ProductCategory: product_id pk -> Product, category_id pk -> Category
+  }
+}
+Catalog [U, OHS, PL] -> [D, ACL] Ordering
 ```
-<!-- strict notes -->
-# Sales domain
-## Ordering context
-Customer: id uuid, email text, name text
-### Order aggregate
-Order: id uuid pk, customer_id uuid -> Customer, placed_at timestamp, status text
-OrderLine: id, order_id, product_id, quantity int
-## Catalog context
-Product: id uuid, sku text, price numeric(10,2)
-Category:
-- id uuid
-- name text
-- parent_id uuid -> Category
-ProductCategory: product_id, category_id
 
-Order 1 -- * OrderLine : lines
+An ER diagram is the same tables under `@er`, without groups or context links:
 
-## Context map
-Catalog [U,OHS,PL] -> [D,ACL] Ordering
-```
-
-An ER diagram is the same notes without headings or a context map:
-
-```
-<!-- strict notes -->
+```text
+<!-- strict v2 -->
+@er Accounts
 <!-- accounts app -->
-Project: id, owner_id -> User, name text
-User: id, email text unique
+Project: id pk, owner_id -> User, name text
+User: id pk, email text unique
 <!-- api app -->
-Check: id, project_id, name text, last_ping timestamp
-Ping: id, owner_id -> Check, created timestamp
+Check: id pk, project_id -> Project, name text, last_ping timestamp
+Ping: id pk, owner_id -> Check, created timestamp
 ```
 
-- A table is `Name: field, field` on one line, or `Name:` followed by one `- field` bullet per field. A blank line ends a bulleted table.
-- A field is its name, then its type as the code writes it (optional), then its marks in this order: `pk`, `unique`, `-> Table`. Types may have spaces, and commas inside brackets: `Selection | null`, `numeric(10,2)`, `Map<string, Order>`.
-- Write names as the code does. Bare names use letters, digits and `_`, and do not start with a digit. A table name can also have spaces between words. Use backticks for literal names, e.g. `` `Import::Row`: id, `created on` date ``. For a type containing marks or an arrow, enclose the whole field, e.g. `` `sku: CharField(unique=True)` unique ``.
-- The reader ignores case, spaces and `_` when it compares names, so `OrderLine`, `order_line` and `Order Line` are one table. Declare each table once, with all its fields: a second declaration of a name in the same bounded context is reported as not read, with its fields.
-- When two bounded contexts each define a type of one name, declare it under each context's heading with its name as written, `Book:` both times. A line that refers to it says whose, `Lending.Book`, unless it can only mean one: `-> Book` means the table in the field's own context first, then the one table of that name anywhere. A relationship line names a shared table as `Lending.Book` wherever it stands, and a key named after it, such as `book_id`, links neither until you write `-> Lending.Book`. Never write `Lending.Book:` to declare a table; its heading says whose it is.
-- A field named `id` is the primary key without `pk`, and so is one named `<table>_id` or `<table>Id` in its own table when no other field is the key. Mark a field `not pk` when its name would make it the key and the code has no key there, such as an outside id on a row the code keeps without one: `AuditEntry: audit_entry_id text not pk, message text`.
-- A field is a foreign key when it says `-> Table`, or when it is named `<table>_id` or `<table>Id` after another declared table. No other name links: write `author_id -> User`, `parent_id -> Category`, `reading -> Reading`. Mark a field `not fk` when its name matches another table but it holds no key of it, such as a copy's own `bookId` beside a `Book` keyed by ISBN: `bookId BookId pk not fk`. `not fk` also keeps the field off the reader's list of fields that look like references.
-- Never rename or leave out a table or field to get past the reader. When it draws a key the code does not have, mark the field; when two contexts share a table's name, write `Context.Table`; when anything else is not read, rewrite the line, not the name.
-- A foreign key is many-to-one. Marked `unique`, or when it is also the primary key, it is one-to-one. On a field that is not a foreign key, `unique` is drawn as `UQ` beside the name and links nothing. A field that holds the other object itself, not its key, is written the same way: `shipping Address unique -> Address` when each order has its own address, without `unique` when orders share one.
-- A relationship no field implements is `A 1 -- * B : verb`, with `1`, `*` or nothing at each end and the verb optional. A many-to-many the code keeps with no table of its own is `Author * -- * Book : books`; add no join table for it. When one foreign key already joins the two tables and the line's `1` and `*` agree with it, the line only gives that key its verb; when they disagree, it is drawn as a second relationship.
-- Name a particular key to give it a verb or override its cardinality: `Book * -- 1 Member [via author_id] : written by`. Use `[stated]` instead of `[via field]` to keep a separate relationship even when it agrees with the key.
-- A table with exactly two foreign keys and nothing else but `id` or timestamps can be drawn as a many-to-many line labelled with its name. Keep its fields as the code declares them.
-- A heading that ends in `domain`, `context` or `aggregate` opens a group. The kind word decides the nesting, not the number of `#`. Tables after a heading belong to it until the next heading of the same or an outer kind, so write a context's own tables before its aggregates. A context needs no domain around it, and one with no tables can still be named in the context map.
-- `# /domain` or `## /context` ends the group before the next heading would. An aggregate's root defaults to its namesake or first table. Override it with `### Hold aggregate (root: Loans.Book)` or `### Hold aggregate (no root)`.
-- Context links go under a `## Context map` heading, one per pair of contexts, in ContextMapper syntax. Name each context exactly as its heading does. A link naming a domain, an aggregate or a misspelled context is not read.
-  - Upstream/downstream: `Catalog [U,OHS,PL] -> [D,ACL] Ordering`, or `Catalog [U] -> [D] Ordering` without roles. OHS and PL go only in the upstream brackets, ACL and CF only in the downstream ones.
-  - Customer/supplier: `Catalog [S] -> [C] Ordering`, supplier first.
-  - Shared kernel and partnership: `Ordering [SK]<->[SK] Billing`, `Ordering [P]<->[P] Shipping`.
-  - Separate ways: `Research and Billing go separate ways.`
-- A comment line like `<!-- from src/orders -->` is skipped. Fix unread lines in Strict. They never switch the reader to Jev.
+- A table is `Name: field, field` on one line, or `Name:` followed by one `- field` bullet per line. `Name:` alone is a table with no fields yet.
+- A field is its name, then its type as the code writes it (optional), then `pk` and `unique`, then `-> Table`, in that order. Types may hold spaces and commas inside brackets: `Selection | null`, `numeric(10,2)`, `Map<string, Order>`, `CHECK (x < 5)`. Put a type that holds a mark word or an arrow in backticks: `` sku `CharField(unique=True)` unique ``.
+- Names are letters, marks, digits and `_`, not starting with a digit; a table name may have single spaces between words. Use backticks for anything else, e.g. `` `Import::Row`: id pk, `created on` date ``. The reader compares field names ignoring case and `_`.
+- Only `pk` makes a primary key, and only `-> Table` makes a foreign key. A field named like `customer_id` beside a `Customer` table without an arrow is drawn as a plain field and flagged as a hint: add `-> Customer` only when the code confirms the reference.
+- A foreign key is many-to-one, or one-to-one when the field is `unique` or the table's only `pk`. Each column of a composite key (`product_id pk -> Product, category_id pk -> Category`) is many-to-one. Write other cardinalities on the arrow: `home 1 -> 1 City`, `tag_ids * -> * Tag`.
+- Give a key a verb after it, on its own bullet line only: `- product_id -> Catalog.Product : contains`. A field that holds the other object itself is written the same way: `shipping Address unique -> Address`.
+- A relationship no field implements is its own line, `A 1 -- * B : verb`, with `1`, `*` or nothing at each end and the verb optional. A many-to-many the code keeps without a table is `Author * -- * Book : books`. A `--` line never folds into a key; one that repeats a key is flagged.
+- In `@ddd`, `domain`, `context` and `aggregate` blocks open with `kind Name {` and close with `}` on its own line. They nest by rank, domain > context > aggregate, and any of them can hold tables. Write each group once. An aggregate's root is its first table; name another on the header: `aggregate Hold root Book {`.
+- A bare table name means the table in the line's own context, else the one outside every context. Refer to another context's table as `Context.Table`, such as `Catalog.Product`, even when only one context has it. Two contexts may each declare a table of one name. Never write `Catalog.Product:` to declare a table; its block says whose it is.
+- Context links come after the groups, one per pair, left to right, in ContextMapper syntax, naming contexts exactly as declared:
+  - Upstream/downstream: `Catalog [U, OHS, PL] -> [D, ACL] Ordering`, or `Catalog -> Ordering` without roles. OHS and PL go upstream, ACL or CF (not both) downstream.
+  - Customer/supplier: `Catalog [U, S] -> [D, C] Ordering`, supplier first. ContextMapper allows PL upstream and ACL downstream, but no OHS or CF.
+  - Shared kernel and partnership: `Ordering [SK] <-> [SK] Billing`, `Ordering [P] <-> [P] Shipping`.
+  - Separate ways: `Research -/- Billing`.
+- Never rename or leave out a table or field to get past the reader; rewrite the line instead.
+
+### Errors and warnings
+
+The reader reports two kinds of problem. An error, such as an undeclared endpoint or table, a duplicate, or a misplaced role, leaves its line undrawn and blocks presenting; fix every error. A warning, such as an empty boundary or aggregate, a missing start, a decision with fewer than two labelled branches, or a field that looks like an unwritten key, leaves the diagram drawn and editable. Resolve each warning or say in your answer why it stands.

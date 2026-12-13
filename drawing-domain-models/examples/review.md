@@ -1,4 +1,4 @@
-<!-- strict architecture -->
+<!-- strict v2 -->
 
 @system Checkout
 > Checkout records the order before it asks the warehouse to ship.
@@ -16,6 +16,11 @@ Checkout ~> Dispatch: Order paid
 
 @sequence Place an order
 > The customer gets a receipt without waiting for shipment.
+participant Storefront
+participant Checkout
+participant Payments
+participant Orders
+participant Dispatch
 Storefront -> Checkout: Submit basket
 Checkout -> Payments: Authorise card
 Payments --> Checkout: Approved
@@ -28,6 +33,7 @@ Checkout --> Storefront: Receipt
 person Shopper
 system Shop
 external Warehouse
+external Payments
 Shopper -> Shop: Places an order
 Shop -> Payments: Collects payment
 Shop -> Warehouse: Requests shipment
@@ -36,10 +42,13 @@ Shop -> Warehouse: Requests shipment
 boundary Shop {
   worker Shipping [Go]
   database Shipments [PostgreSQL]
-  Checkout ~> Dispatch: Order paid
-  Dispatch ~> Shipping: Deliver event
-  Shipping -> Shipments: Save tracking code
+  api Checkout [Go]
+  queue Dispatch [SQS]
 }
+external Warehouse
+Checkout ~> Dispatch: Order paid
+Dispatch ~> Shipping: Deliver event
+Shipping -> Shipments: Save tracking code
 Shipping -> Warehouse: Request shipment
 
 @components Inside Checkout
@@ -48,10 +57,13 @@ boundary Checkout API {
   component Payment adapter
   component Repository
   component Publisher
-  Handler -> Payment adapter
-  Handler -> Repository
-  Handler -> Publisher
 }
+external Payments
+database Orders [PostgreSQL]
+queue Dispatch [SQS]
+Handler -> Payment adapter
+Handler -> Repository
+Handler -> Publisher
 Payment adapter -> Payments: HTTPS
 Repository -> Orders: SQL
 Publisher ~> Dispatch: Order paid
@@ -65,9 +77,12 @@ region London {
   zone West {
     server Checkout B
   }
-  Ingress -> Checkout A -> Orders
-  Ingress -> Checkout B -> Orders
+  database Orders [PostgreSQL]
 }
+Ingress -> Checkout A
+Checkout A -> Orders
+Ingress -> Checkout B
+Checkout B -> Orders
 
 @flow Card authorisation
 direction down
@@ -75,7 +90,8 @@ start Submit basket
 decision Approved?
 end Send receipt
 end Ask for another card
-Submit basket -> Authorise card -> Approved?
+Submit basket -> Authorise card
+Authorise card -> Approved?
 Approved? -> Save order: Yes
 Save order -> Send receipt
 Approved? -> Ask for another card: No
@@ -90,22 +106,23 @@ Paid -> Shipped: Dispatch
 Paid -> Cancelled: Refund
 
 @er Store tables
-Customer: id uuid, email text unique
-Order: id uuid, customer_id uuid, status text
-OrderLine: id uuid, order_id uuid, product_id uuid, quantity int
-Product: id uuid, sku text unique
-Category: id uuid, name text
-ProductCategory: product_id uuid, category_id uuid
+Customer: id uuid pk, email text unique
+Order: id uuid pk, customer_id uuid -> Customer, status text
+OrderLine: id uuid pk, order_id uuid -> Order, product_id uuid -> Product, quantity int
+Product: id uuid pk, sku text unique
+Category: id uuid pk, name text
+ProductCategory: product_id uuid -> Product, category_id uuid -> Category
 
 @ddd From order to shipment
-## Ordering context
-### Order aggregate
-Order: id, status
-OrderLine: id, order_id, sku, quantity
-
-## Shipping context
-### Shipment aggregate
-Shipment: id, order_number, tracking_code
-
-## Context map
-Ordering [U,OHS,PL] -> [D,ACL] Shipping
+context Ordering {
+  aggregate Order {
+    Order: id pk, status
+    OrderLine: id pk, order_id -> Order, sku, quantity
+  }
+}
+context Shipping {
+  aggregate Shipment {
+    Shipment: id pk, order_number, tracking_code
+  }
+}
+Ordering [U, OHS, PL] -> [D, ACL] Shipping

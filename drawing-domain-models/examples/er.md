@@ -1,9 +1,11 @@
-<!-- strict notes -->
+<!-- strict v2 -->
+
+@er
 <!-- accounts app -->
-Project: id uuid, owner_id -> User, name text, api_key text unique
-User: id, email text unique, date_joined timestamp
+Project: id uuid pk, owner_id -> User, name text, api_key text unique
+User: id pk, email text unique, date_joined timestamp
 <!-- api app -->
-Check: id, project_id, name text, timeout interval, last_ping timestamp
-Ping: id, owner_id -> Check, created timestamp, kind text
-Channel: id, project_id, kind text, value text
-CheckChannel: check_id, channel_id
+Check: id pk, project_id -> Project, name text, timeout interval, last_ping timestamp
+Ping: id pk, owner_id -> Check, created timestamp, kind text
+Channel: id pk, project_id -> Project, kind text, value text
+CheckChannel: check_id -> Check, channel_id -> Channel

@@ -1,20 +1,24 @@
-<!-- strict notes -->
-# Sales domain
-## Ordering context
-### Order aggregate
-Order: id uuid pk, customer_id uuid -> Customer, placed_at timestamp, status text
-OrderLine: id, order_id -> Order, product_id -> Product, quantity int
-### Customer aggregate
-Customer: id uuid, email text unique, name text
-## Catalog context
-Product: id uuid, sku text, price numeric(10,2)
-Category:
-- id uuid
-- name text
-- parent_id uuid -> Category
-ProductCategory: product_id, category_id
+<!-- strict v2 -->
 
-Customer 1 -- * Order : places
-
-## Context map
-Catalog [U,OHS,PL] -> [D,ACL] Ordering
+@ddd
+domain Sales {
+  context Ordering {
+    aggregate Order {
+      Order:
+      - id uuid pk
+      - customer_id uuid -> Customer : places
+      - placed_at timestamp
+      - status text
+      OrderLine: id pk, order_id -> Order, product_id -> Catalog.Product, quantity int
+    }
+    aggregate Customer {
+      Customer: id uuid pk, email text unique, name text
+    }
+  }
+  context Catalog {
+    Product: id uuid pk, sku text, price numeric(10,2)
+    Category: id uuid pk, name text, parent_id uuid -> Category
+    ProductCategory: product_id -> Product, category_id -> Category
+  }
+}
+Catalog [U, OHS, PL] -> [D, ACL] Ordering
