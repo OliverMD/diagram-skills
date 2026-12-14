@@ -1,0 +1,13 @@
+{
+  "name": "olivermd",
+  "description": "Oliver Downard's Claude Code plugins.",
+  "owner": { "name": "Oliver Downard", "url": "https://github.com/OliverMD" },
+  "plugins": [
+    {
+      "name": "diagrams",
+      "source": "./",
+      "description": "Draws architecture reviews, sequence and state diagrams, flowcharts, ER diagrams and DDD domain models from strict notes, as an interactive page or SVG.",
+      "category": "development"
+    }
+  ]
+}

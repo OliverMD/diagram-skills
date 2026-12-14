@@ -1,0 +1,11 @@
+{
+  "name": "diagrams",
+  "displayName": "Notes → Diagram",
+  "description": "Draws architecture reviews, sequence and state diagrams, flowcharts, ER diagrams and DDD domain models from strict notes, as an interactive page or SVG, with Node and no server.",
+  "author": { "name": "Oliver Downard", "url": "https://github.com/OliverMD" },
+  "homepage": "https://github.com/OliverMD/diagram-skills",
+  "repository": "https://github.com/OliverMD/diagram-skills",
+  "license": "MIT",
+  "keywords": ["diagrams", "architecture", "c4", "sequence-diagram", "er-diagram", "ddd", "domain-model"],
+  "skills": ["./drawing-domain-models"]
+}
